@@ -1,12 +1,22 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Inject, OnModuleInit } from '@nestjs/common';
 import { AppService } from './app.service';
+import { ClientKafka, EventPattern, MessagePattern } from '@nestjs/microservices';
+import { OrderCreatedEvent } from './events/order-created.event';
 
 @Controller()
-export class AppController {
-  constructor(private readonly appService: AppService) {}
+export class AppController implements OnModuleInit {
+  constructor(
+    private readonly appService: AppService,
+    @Inject('AUTH_SERVICE') private readonly authClient: ClientKafka,
+  ) {}
 
-  @Get()
-  getHello(): string {
-    return this.appService.getHello();
+  @EventPattern('order_created')
+  handleOrderCreated(data: OrderCreatedEvent) {
+    console.log("Received order created event: ", data);
+    this.appService.handleCreateOrder(data);
+  }
+
+  onModuleInit() {
+    this.authClient.subscribeToResponseOf('get_user');
   }
 }
